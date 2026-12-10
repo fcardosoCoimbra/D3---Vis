@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Study — nove etapas</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+:root{--ink:#1d2b36;--muted:#657582;--paper:#f5f7f8;--blue:#315f79;--teal:#43877f;--violet:#78678d;--gold:#bd8a4c}
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f4;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:28px auto;padding:0 18px}
+header{margin-bottom:18px}
+.kicker{font-size:11px;text-transform:uppercase;letter-spacing:.16em;font-weight:800;color:#496b80}
+h1{font-size:clamp(26px,4vw,39px);line-height:1.1;letter-spacing:-.035em;margin:8px 0}
+header p{max-width:780px;color:var(--muted);margin:0}
+.panel{background:#fff;border:1px solid #dfe6ea;border-radius:18px;overflow:hidden;box-shadow:0 12px 35px #23394a0a}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid #e8edf0}
+.top span{font-size:12px;color:var(--muted)}
+button{border:1px solid #ccd7de;border-radius:99px;background:white;padding:7px 12px;color:#425562;font-weight:650;cursor:pointer}
+button.active,button:hover{background:#edf4f6;border-color:#94afbd;color:#234d63}
+.chart-wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,.8fr);align-items:center;gap:4px;padding:12px 18px 4px}
+svg{width:100%;height:auto;overflow:visible}
+.arc{cursor:pointer;stroke:white;stroke-width:2}
+.arc:hover{filter:brightness(.96);stroke:#203a4b;stroke-width:3}
+.arc.selected{stroke:#172f40;stroke-width:4}
+.phase-label{font-size:12px;font-weight:800;letter-spacing:.1em;fill:#526673}
+.phase-sub{font-size:10px;fill:#71808a}
+.stage-label{font-size:11px;font-weight:750;fill:#20313d;pointer-events:none}
+.stage-number{font-size:10px;font-weight:800;fill:#fff;pointer-events:none}
+.center-title{font-size:16px;font-weight:800;fill:#243b49;text-anchor:middle}
+.center-sub{font-size:10px;fill:#6c7d88;text-anchor:middle}
+.info{padding:18px 18px 18px 8px}
+.info .phase{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#4e7185}
+.info h2{font-size:22px;line-height:1.15;margin:6px 0 10px}
+.info p{margin:0;color:#566875;font-size:14px}
+.hint{font-size:12px;color:#77858e;margin-top:14px}
+.validation{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px 20px 20px;border-top:1px solid #e8edf0}
+.vitem{padding:11px 12px;border-radius:11px;background:#f6f8f9}
+.vitem strong{display:block;font-size:12px;margin-bottom:3px}
+.vitem span{display:block;font-size:11px;color:#687985}
+.vitem:nth-child(1){border-top:3px solid var(--blue)}
+.vitem:nth-child(2){border-top:3px solid var(--teal)}
+.vitem:nth-child(3){border-top:3px solid var(--violet)}
+.foot{font-size:12px;color:#75838d;margin:13px 2px 0}
+@media(max-width:720px){.chart-wrap{grid-template-columns:1fr;padding:8px 10px}.info{padding:0 14px 18px}.validation{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">Visualização de informação · leitura de artigo</div>
+<h1>Do problema real ao conhecimento científico</h1>
+<p>As nove etapas da metodologia de Design Study, organizadas pelas três fases propostas pelos autores. A disposição circular destaca a continuidade e a possibilidade de revisitar decisões ao longo da investigação.</p>
+</header>
+<section class="panel">
+<div class="top">
+<span>Selecione um segmento para explorar cada etapa.</span>
+<button id="reset" class="active">Ver processo completo</button>
+</div>
+<div class="chart-wrap">
+<svg id="chart" viewBox="0 0 560 520" role="img" aria-label="Diagrama radial das nove etapas do Design Study, agrupadas nas fases Precondition, Core e Analysis"></svg>
+<div class="info" aria-live="polite">
+<div class="phase" id="phase">Precondition · validação pessoal</div>
+<h2 id="heading">1 · Learn</h2>
+<p id="description">Conhecer a literatura de visualização, as técnicas de codificação visual, as formas de interação e os métodos de avaliação. Esta preparação sustenta as decisões tomadas nas restantes etapas.</p>
+<div class="hint">A numeração indica a ordem geral das etapas. A organização circular não representa uma sequência rígida: os autores salientam que as etapas podem sobrepor-se e ser revisitadas.</div>
+</div>
+</div>
+<div class="validation">
+<div class="vitem"><strong>Validação pessoal</strong><span>Preparação do investigador e avaliação da colaboração antes do compromisso.</span></div>
+<div class="vitem"><strong>Validação interna</strong><span>Discussão e avaliação dos resultados com os especialistas da área.</span></div>
+<div class="vitem"><strong>Validação externa</strong><span>Justificação dos resultados perante leitores e revisores.</span></div>
+</div>
+</section>
+<p class="foot">Representação original baseada na estrutura da Figura 2 de Sedlmair, Meyer e Munzner (2012). As três fases e os três tipos de validação seguem a organização descrita pelos autores.</p>
+</main>
+<script>
+const data=[
+{id:1,name:"Learn",phase:"Precondition",validation:"validação pessoal",color:"#315f79",detail:"Conhecer a literatura de visualização, as técnicas de codificação visual, as formas de interação e os métodos de avaliação. Esta preparação sustenta as decisões tomadas nas restantes etapas."},
+{id:2,name:"Winnow",phase:"Precondition",validation:"validação pessoal",color:"#315f79",detail:"Identificar e selecionar colaborações promissoras. Os autores aconselham a conversar com várias pessoas e a avaliar cuidadosamente a adequação do problema e da parceria antes de assumir um compromisso."},
+{id:3,name:"Cast",phase:"Precondition",validation:"validação pessoal",color:"#315f79",detail:"Identificar os papéis envolvidos na colaboração, em particular o especialista que realizará a análise (front-line analyst) e a pessoa que pode autorizar ou bloquear o projeto (gatekeeper)."},
+{id:4,name:"Discover",phase:"Core",validation:"validação interna",color:"#43877f",detail:"Compreender o problema real, o contexto de trabalho, as necessidades dos especialistas e os dados disponíveis. A análise permite transformar um problema específico do domínio em abstrações de dados e tarefas adequadas à visualização."},
+{id:5,name:"Design",phase:"Core",validation:"validação interna",color:"#43877f",detail:"Explorar alternativas de abstração, codificação visual e interação. O desenho deve resultar da compreensão do problema e da consideração de várias soluções possíveis."},
+{id:6,name:"Implement",phase:"Core",validation:"validação interna",color:"#43877f",detail:"Construir a solução e os protótipos necessários para testar as opções de desenho. A implementação deve permitir experimentar, recolher feedback e rever decisões."},
+{id:7,name:"Deploy",phase:"Core",validation:"validação interna",color:"#43877f",detail:"Colocar a solução em utilização e avaliá-la no contexto dos especialistas, recorrendo a utilizadores, tarefas e dados reais sempre que possível."},
+{id:8,name:"Reflect",phase:"Analysis",validation:"validação externa",color:"#78678d",detail:"Analisar criticamente o estudo e as evidências recolhidas. A reflexão permite confirmar, aperfeiçoar, rejeitar ou propor orientações de design."},
+{id:9,name:"Write",phase:"Analysis",validation:"validação externa",color:"#78678d",detail:"Comunicar o processo e os contributos do estudo, justificando as decisões, a validação e as aprendizagens de modo a torná-los compreensíveis e avaliáveis pela comunidade científica."}
+];
+const svg=d3.select("#chart"),w=560,h=520,cx=270,cy=255;
+const root=svg.append("g").attr("transform",`translate(${cx},${cy})`);
+const phases=[
+{key:"Precondition",start:0,end:3,label:"PRECONDITION",sub:"preparação",color:"#315f79"},
+{key:"Core",start:3,end:7,label:"CORE",sub:"estudo",color:"#43877f"},
+{key:"Analysis",start:7,end:9,label:"ANALYSIS",sub:"reflexão",color:"#78678d"}
+];
+const step=d3.pie().sort(null).value(()=>1).padAngle(.018).startAngle(-Math.PI/2).endAngle(3*Math.PI/2);
+const arcs=step(data);
+const arc=d3.arc().innerRadius(112).outerRadius(202).cornerRadius(5);
+root.append("circle").attr("r",105).attr("fill","#f4f7f8");
+root.append("circle").attr("r",88).attr("fill","white").attr("stroke","#e2e9ed");
+root.append("text").attr("class","center-title").attr("y",-8).text("DESIGN STUDY");
+root.append("text").attr("class","center-sub").attr("y",13).text("processo iterativo");
+root.append("text").attr("class","center-sub").attr("y",30).text("nove etapas");
+const segments=root.selectAll(".arc").data(arcs).join("path").attr("class","arc").attr("d",arc).attr("fill",d=>d.data.color).attr("opacity",.93).attr("tabindex",0).attr("role","button").attr("aria-label",d=>`${d.data.id}. ${d.data.name}`).on("click",(e,d)=>select(d.data)).on("keydown",(e,d)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(d.data)}});
+root.selectAll(".stage-number").data(arcs).join("text").attr("class","stage-number").attr("transform",d=>`translate(${arc.centroid(d)})`).attr("text-anchor","middle").attr("dy","3").text(d=>d.data.id);
+root.selectAll(".stage-label").data(arcs).join("text").attr("class","stage-label").attr("transform",d=>{const p=arc.centroid(d);return `translate(${p[0]*1.17},${p[1]*1.17})`}).attr("text-anchor","middle").attr("dy","4").text(d=>d.data.name);
+const outer=d3.arc().innerRadius(215).outerRadius(219);
+phases.forEach(p=>{
+const a0=-Math.PI/2+(p.start/9)*Math.PI*2,a1=-Math.PI/2+(p.end/9)*Math.PI*2;
+root.append("path").attr("d",d3.arc()({innerRadius:211,outerRadius:215,startAngle:a0,endAngle:a1})).attr("fill",p.color);
+const mid=(a0+a1)/2;
+const pos=[Math.cos(mid)*242,Math.sin(mid)*242];
+root.append("text").attr("class","phase-label").attr("x",pos[0]).attr("y",pos[1]-3).attr("text-anchor","middle").text(p.label);
+root.append("text").attr("class","phase-sub").attr("x",pos[0]).attr("y",pos[1]+11).attr("text-anchor","middle").text(p.sub);
+});
+function select(d){
+segments.classed("selected",x=>x.data.id===d.id);
+d3.select("#phase").text(`${d.phase} · ${d.validation}`);
+d3.select("#heading").text(`${d.id} · ${d.name}`);
+d3.select("#description").text(d.detail);
+d3.select("#reset").classed("active",false);
+}
+segments.filter(d=>d.data.id===1).dispatch("click");
+d3.select("#reset").on("click",()=>{
+segments.classed("selected",false);
+d3.select("#phase").text("As três fases · três formas de validação");
+d3.select("#heading").text("Nove etapas, um processo");
+d3.select("#description").text("A metodologia organiza o trabalho em Precondition, Core e Analysis. A validação atravessa as três fases e assume uma natureza diferente em cada uma: pessoal, interna e externa.");
+d3.select("#reset").classed("active",true);
+});
+</script>
+</body>
+</html>
