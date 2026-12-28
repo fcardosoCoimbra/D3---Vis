@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobilidade assistiva: onde entra a visualização?</title>
+<style>
+:root{
+  --page:#F4F6F9; --surface:#FFFFFF; --ink:#1B1F29; --muted:#5B6371; --line:#D5DAE3;
+  --c0:#EDF2F8; --c1:#1F5FAE; --neutral:#E3E7EE; --bar:#9BA6B8; --sel:#B8185A;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --page:#111319; --surface:#1A1E27; --ink:#ECEEF3; --muted:#A3AAB8; --line:#363C4B;
+    --c0:#232B38; --c1:#6AAEF5; --neutral:#2C3341; --bar:#5C677B; --sel:#F25C97;
+  }
+}
+:root[data-theme="dark"]{
+  --page:#111319; --surface:#1A1E27; --ink:#ECEEF3; --muted:#A3AAB8; --line:#363C4B;
+  --c0:#232B38; --c1:#6AAEF5; --neutral:#2C3341; --bar:#5C677B; --sel:#F25C97;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);
+  font:400 16px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+#status{margin:0 0 12px;color:var(--muted);font-size:.9rem;min-height:1.4em}
+#status.erro{color:var(--ink);background:var(--surface);border:2px solid var(--sel);border-radius:8px;padding:12px 14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;position:relative}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;height:auto;min-width:640px}
+.cell{cursor:pointer;outline:none}
+.cell:focus-visible rect.base{stroke:var(--ink);stroke-width:3}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);
+  padding:6px 10px;border-radius:6px;font-size:.85rem;line-height:1.35;max-width:260px;opacity:0;transition:opacity .08s;z-index:5}
+#tip b{display:block;font-size:1rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--surface);border:2px solid var(--line);
+  border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,summary:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+h2{font-size:1.1rem;margin:28px 0 6px}
+#lista-tit{margin:20px 0 6px;font-weight:700}
+ol#lista{margin:0;padding-left:1.3rem}
+ol#lista li{margin:0 0 8px;max-width:70ch}
+ol#lista .meta{color:var(--muted);font-size:.875rem;display:block}
+a{color:var(--c1)}
+details{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+summary{cursor:pointer;font-weight:700}
+table{border-collapse:collapse;font-size:.85rem;margin-top:10px;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+textarea{width:100%;min-height:210px;margin-top:10px;font:inherit;font-size:.9rem;background:var(--page);color:var(--ink);
+  border:1px solid var(--line);border-radius:8px;padding:10px}
+code{font-size:.78rem;word-break:break-all}
+.req{margin:10px 0}.req b{display:block;font-size:.9rem}
+.nota{color:var(--muted);font-size:.875rem;max-width:70ch}
+@media (prefers-reduced-motion:reduce){#tip{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<p id="status" role="status" aria-live="polite">A preparar os pedidos ao OpenAlex…</p>
+
+<div class="card scroll" id="wrap"><svg id="fig" role="img" aria-labelledby="fig-t"><title id="fig-t">Mapa de calor por ano e matriz de sobreposição entre visualização, incerteza, edge e feedback não visual na literatura de mobilidade assistiva</title></svg><div id="tip" role="presentation"></div></div>
+
+<div class="bar">
+  <button type="button" id="b-png">Descarregar figura (PNG)</button>
+  <button type="button" id="b-json">Descarregar dados (JSON)</button>
+</div>
+
+<p class="nota">Clica numa célula da matriz de baixo para ver os artigos mais citados em que os dois conceitos aparecem juntos. Com o teclado: Tab e Enter.</p>
+
+<p id="lista-tit"></p>
+<ol id="lista"></ol>
+
+<h2>Números para o post</h2>
+<p class="nota">Calculados a partir dos dados que acabaram de chegar. Copia daqui, sem recalcular à mão.</p>
+<textarea id="fatos" readonly aria-label="Números para o post"></textarea>
+<div class="bar"><button type="button" id="b-fatos">Copiar números</button></div>
+
+<details>
+  <summary>Pedidos usados (para um colega os repetir)</summary>
+  <div id="pedidos"></div>
+  <p class="nota">Sem chave funciona para testar. Com chave acrescenta-se <code>&amp;api_key=…</code> ao fim.</p>
+  <div class="bar"><button type="button" id="b-ped">Copiar pedidos</button></div>
+</details>
+
+<details>
+  <summary>Ver os números em tabela</summary>
+  <div class="scroll"><table id="tabela"></table></div>
+</details>
+
+<details>
+  <summary>Definição do corpus e limitações</summary>
+  <div id="defs" class="nota"></div>
+</details>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+
+
+const KEY = new URLSearchParams(location.search).get("key") || "";
+const Y0 = 2011, Y1 = 2025, YEARS = d3.range(Y0, Y1 + 1);
+const API = "https://api.openalex.org/works";
+
+const POP  = '("visually impaired" OR "visual impairment" OR "low vision" OR "blind people" OR "blind users" OR "blind and visually impaired" OR "blind person" OR "vision loss" OR blindness)';
+const TASK = '(navigation OR mobility OR wayfinding OR "obstacle detection" OR "obstacle avoidance" OR "travel aid" OR "white cane")';
+const CONCEITOS = [
+  {id:"vis",  nome:"visualização",        linhas:["visualização"],            q:'(visualization OR visualisation OR dashboard)'},
+  {id:"inc",  nome:"incerteza",           linhas:["incerteza"],               q:'(uncertainty OR "confidence score" OR "confidence estimation")'},
+  {id:"edge", nome:"edge, no dispositivo",linhas:["edge,","no dispositivo"],  q:'("edge computing" OR "edge device" OR "edge AI" OR "on-device" OR "embedded system")'},
+  {id:"fb",   nome:"feedback não visual", linhas:["feedback","não visual"],   q:'("audio feedback" OR "auditory feedback" OR "haptic feedback" OR "tactile feedback" OR vibrotactile OR sonification OR "voice feedback" OR "speech feedback" OR "bone conduction" OR "spatial audio")'}
+];
+const BASE = `${POP} AND ${TASK}`;
+const expr = c => c ? `${BASE} AND ${c.q}` : BASE;
+const pairKey = (a,b) => CONCEITOS.findIndex(c=>c.id===a) < CONCEITOS.findIndex(c=>c.id===b) ? `${a}|${b}` : `${b}|${a}`;
+
+const fmt = n => n.toLocaleString("pt-PT");
+const pct = (x, d=1) => (x*100).toLocaleString("pt-PT",{minimumFractionDigits:d,maximumFractionDigits:d}) + "%";
+
+function url(e, extra){
+  return `${API}?filter=title_and_abstract.search:${encodeURIComponent(e)},publication_year:${Y0}-${Y1}${extra||""}` + (KEY?`&api_key=${encodeURIComponent(KEY)}`:"");
+}
+function urlLegivel(e, extra){
+  return `${API}?filter=title_and_abstract.search:${e},publication_year:${Y0}-${Y1}${extra||""}`;
+}
+async function getJSON(u, tent=4){
+  for(let i=0;i<tent;i++){
+    const r = await fetch(u);
+    if(r.ok) return r.json();
+    if(r.status===429 || r.status>=500){ await new Promise(s=>setTimeout(s, 700*(i+1))); continue; }
+    throw new Error("HTTP "+r.status);
+  }
+  throw new Error("O OpenAlex não respondeu a tempo.");
+}
+async function limitar(tarefas, n){
+  const out=[]; let i=0;
+  await Promise.all(Array.from({length:n},async()=>{ while(i<tarefas.length){ const k=i++; out[k]=await tarefas[k](); } }));
+  return out;
+}
+
+/* ---------------- dados ---------------- */
+let D = null, sel = "inc|fb";
+const statusEl = document.getElementById("status");
+const setStatus = (t, erro) => { statusEl.textContent = t; statusEl.className = erro ? "erro" : ""; };
+
+async function carregar(){
+  const porAno = j => { const m={}; YEARS.forEach(y=>m[y]=0); (j.group_by||[]).forEach(g=>{ const y=+g.key; if(y in m) m[y]=g.count; }); return m; };
+  const pares = [];
+  for(let i=0;i<CONCEITOS.length;i++) for(let j=i+1;j<CONCEITOS.length;j++) pares.push([CONCEITOS[i],CONCEITOS[j]]);
+  const total = 1 + CONCEITOS.length + pares.length; let feitos = 0;
+  const tick = () => setStatus(`A obter dados do OpenAlex… ${++feitos} de ${total} pedidos`);
+
+  const d = {obtidoEm:new Date().toISOString(), corpus:null, c:{}, pair:{}, top:{}};
+  const tarefas = [];
+  tarefas.push(async()=>{ d.corpus = porAno(await getJSON(url(expr(null),"&group_by=publication_year"))); tick(); });
+  CONCEITOS.forEach(c=>tarefas.push(async()=>{ d.c[c.id] = porAno(await getJSON(url(expr(c),"&group_by=publication_year"))); tick(); }));
+  pares.forEach(([a,b])=>tarefas.push(async()=>{
+    const j = await getJSON(url(`${BASE} AND ${a.q} AND ${b.q}`,"&per_page=1&select=id"));
+    d.pair[pairKey(a.id,b.id)] = j.meta.count; tick();
+  }));
+  await limitar(tarefas, 4);
+  return d;
+}
+
+async function carregarTop(key){
+  if(D.top[key]) return D.top[key];
+  const [a,b] = key.split("|").map(id=>CONCEITOS.find(c=>c.id===id));
+  const j = await getJSON(url(`${BASE} AND ${a.q} AND ${b.q}`,"&sort=cited_by_count:desc&per_page=8&select=id,doi,title,publication_year,cited_by_count,primary_location"));
+  D.top[key] = (j.results||[]).map(r=>({id:r.id,doi:r.doi,titulo:r.title,ano:r.publication_year,citacoes:r.cited_by_count,
+    onde:(r.primary_location&&r.primary_location.source&&r.primary_location.source.display_name)||""}));
+  return D.top[key];
+}
+
+/* ---------------- tema ---------------- */
+function tema(){
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  return {surface:v("--surface"), ink:v("--ink"), muted:v("--muted"), line:v("--line"), c0:v("--c0"), c1:v("--c1"), neutral:v("--neutral"), bar:v("--bar"), sel:v("--sel")};
+}
+const textoSobre = (fill, T) => d3.lab(fill).l > 58 ? "#1B1F29" : "#FFFFFF";
+
+/* ---------------- figura ---------------- */
+const W = 800, H = 744, X0 = 170, CW = 40, GAP = 2;
+const FONT_SANS = 'ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+const FONT_SERIF = 'Georgia, "Times New Roman", serif';
+const tip = document.getElementById("tip"), wrap = document.getElementById("wrap");
+
+function mostrarTip(ev, titulo, linha){
+  tip.textContent = "";
+  const b = document.createElement("b"); b.textContent = titulo; tip.append(b, document.createTextNode(linha));
+  const r = wrap.getBoundingClientRect(); let x = ev.clientX - r.left + wrap.scrollLeft + 12, y = ev.clientY - r.top + 14;
+  tip.style.left = Math.max(4, x) + "px"; tip.style.top = y + "px"; tip.style.opacity = 1;
+}
+const esconderTip = () => { tip.style.opacity = 0; };
+
+function desenhar(){
+  const T = tema(), svg = d3.select("#fig");
+  svg.selectAll(":scope > :not(title)").remove();
+  svg.attr("viewBox",`0 0 ${W} ${H}`).attr("font-family",FONT_SANS);
+  svg.append("rect").attr("width",W).attr("height",H).attr("fill",T.surface);
+  const txt = (g,x,y,s,o={}) => g.append("text").attr("x",x).attr("y",y).attr("font-size",o.size||12).attr("font-weight",o.w||400)
+      .attr("fill",o.fill||T.ink).attr("text-anchor",o.anchor||"start").attr("font-family",o.serif?FONT_SERIF:null).text(s);
+
+  txt(svg,20,34,"Mobilidade assistiva: onde entra a visualização?",{size:21,w:700,serif:true});
+  txt(svg,20,56,"Artigos sobre pessoas cegas ou com baixa visão, 2011 a 2025. Cada célula é um ano; a cor é a percentagem de artigos desse ano.",{size:12.5,fill:T.muted});
+
+  /* ---- A. por ano ---- */
+  txt(svg,20,92,"Por ano",{size:14,w:700});
+  const maxC = d3.max(YEARS,y=>D.corpus[y])||1, barH = 44, baseY = 154;
+  const xOf = i => X0 + i*CW;
+  txt(svg,X0-8,baseY-14,"artigos no corpus",{size:12.5,w:700,anchor:"end"});
+  txt(svg,X0-8,baseY,fmt(d3.sum(YEARS,y=>D.corpus[y]))+" no total",{size:11.5,fill:T.muted,anchor:"end"});
+  YEARS.forEach((y,i)=>{
+    const h = Math.max(1,(D.corpus[y]/maxC)*barH);
+    const g = svg.append("g").attr("class","cell").attr("tabindex",0).attr("role","img")
+      .attr("aria-label",`${y}: ${fmt(D.corpus[y])} artigos no corpus`);
+    g.append("rect").attr("class","base").attr("x",xOf(i)).attr("width",CW-GAP).attr("y",baseY-h).attr("height",h).attr("fill",T.bar).attr("rx",3);
+    g.append("rect").attr("x",xOf(i)).attr("width",CW-GAP).attr("y",baseY-barH-4).attr("height",barH+4).attr("fill","transparent");
+    if(D.corpus[y]===maxC || i===0 || i===YEARS.length-1) txt(svg,xOf(i)+(CW-GAP)/2,baseY-h-5,fmt(D.corpus[y]),{size:11,anchor:"middle",fill:T.ink,w:700});
+    g.on("pointermove focus",(ev)=>mostrarTip(ev?.clientX!==undefined?ev:{clientX:0,clientY:0},String(y),`${fmt(D.corpus[y])} artigos no corpus`)).on("pointerleave blur",esconderTip);
+  });
+  svg.append("line").attr("x1",X0).attr("x2",X0+YEARS.length*CW-GAP).attr("y1",baseY+0.5).attr("y2",baseY+0.5).attr("stroke",T.line);
+
+  let maxS = 0;
+  CONCEITOS.forEach(c=>YEARS.forEach(y=>{ if(D.corpus[y]>=10) maxS = Math.max(maxS, D.c[c.id][y]/D.corpus[y]); }));
+  maxS = maxS || 0.01;
+  const cor = d3.scaleLinear().domain([0,maxS]).range([T.c0,T.c1]).interpolate(d3.interpolateRgb).clamp(true);
+  const rowY = k => 176 + k*36;
+  CONCEITOS.forEach((c,k)=>{
+    const tot = d3.sum(YEARS,y=>D.c[c.id][y]), totC = d3.sum(YEARS,y=>D.corpus[y]);
+    txt(svg,X0-8,rowY(k)+16,c.nome,{size:12.5,w:700,anchor:"end"});
+    txt(svg,X0-8,rowY(k)+30,`${fmt(tot)} artigos, ${totC?pct(tot/totC):"–"}`,{size:11,fill:T.muted,anchor:"end"});
+    YEARS.forEach((y,i)=>{
+      const n = D.c[c.id][y], N = D.corpus[y], s = N? n/N : 0, fill = cor(s);
+      const g = svg.append("g").attr("class","cell").attr("tabindex",0).attr("role","img")
+        .attr("aria-label",`${c.nome}, ${y}: ${n} de ${N} artigos${N?`, ${pct(s)}`:""}`);
+      g.append("rect").attr("class","base").attr("x",xOf(i)).attr("y",rowY(k)).attr("width",CW-GAP).attr("height",34).attr("fill",fill).attr("rx",3);
+      if(N) g.append("text").attr("x",xOf(i)+(CW-GAP)/2).attr("y",rowY(k)+21).attr("text-anchor","middle").attr("font-size",11).attr("fill",textoSobre(fill,T)).text(n);
+      g.on("pointermove focus",(ev)=>mostrarTip(ev?.clientX!==undefined?ev:{clientX:0,clientY:0},`${c.nome}, ${y}`,`${n} de ${fmt(N)} artigos${N?` (${pct(s)})`:""}`)).on("pointerleave blur",esconderTip);
+    });
+  });
+  YEARS.forEach((y,i)=> txt(svg,xOf(i)+(CW-GAP)/2,rowY(CONCEITOS.length)+12,y,{size:11,anchor:"middle",fill:T.muted}));
+  // legenda da rampa
+  const id = "ramp"; const defs = svg.append("defs"); const lg = defs.append("linearGradient").attr("id",id);
+  lg.append("stop").attr("offset","0%").attr("stop-color",T.c0); lg.append("stop").attr("offset","100%").attr("stop-color",T.c1);
+  const ly = rowY(CONCEITOS.length)+30;
+  txt(svg,X0-8,ly+9,"cor = % dos artigos do ano",{size:11,fill:T.muted,anchor:"end"});
+  svg.append("rect").attr("x",X0).attr("y",ly).attr("width",150).attr("height",10).attr("rx",3).attr("fill",`url(#${id})`).attr("stroke",T.line);
+  txt(svg,X0,ly+24,"0%",{size:11,fill:T.muted}); txt(svg,X0+150,ly+24,pct(maxS,0),{size:11,fill:T.muted,anchor:"end"});
+  txt(svg,X0+170,ly+9,"A mesma escala em todas as linhas; os números são contagens.",{size:11,fill:T.muted});
+
+  /* ---- B. sobreposição ---- */
+  const BY = 418;
+  txt(svg,20,BY,"Sobreposição",{size:14,w:700});
+  txt(svg,20,BY+20,"Em cada linha: dos artigos que mencionam o conceito, a percentagem que também menciona o da coluna.",{size:12.5,fill:T.muted});
+  const MW = 115, MH = 50, MX = X0, MY = BY+80;
+  const off = [];
+  CONCEITOS.forEach((a,i)=>CONCEITOS.forEach((b,j)=>{ if(i!==j){ const tot=d3.sum(YEARS,y=>D.c[a.id][y]); if(tot) off.push(D.pair[pairKey(a.id,b.id)]/tot); } }));
+  const maxP = d3.max(off)||0.01;
+  const cor2 = d3.scaleLinear().domain([0,maxP]).range([T.c0,T.c1]).interpolate(d3.interpolateRgb).clamp(true);
+  CONCEITOS.forEach((c,j)=>c.linhas.forEach((l,k)=>txt(svg,MX+j*MW+(MW-GAP)/2,MY-8-(c.linhas.length-1-k)*14,l,{size:12.5,w:700,anchor:"middle"})));
+  CONCEITOS.forEach((a,i)=>{
+    txt(svg,MX-8,MY+i*MH+MH/2+4,a.nome,{size:12.5,w:700,anchor:"end"});
+    CONCEITOS.forEach((b,j)=>{
+      const x = MX+j*MW, y = MY+i*MH, tot = d3.sum(YEARS,yy=>D.c[a.id][yy]);
+      const g = svg.append("g").attr("transform",`translate(${x},${y})`);
+      if(i===j){
+        g.append("rect").attr("width",MW-GAP).attr("height",MH-GAP).attr("rx",4).attr("fill",T.neutral);
+        g.append("text").attr("x",(MW-GAP)/2).attr("y",21).attr("text-anchor","middle").attr("font-size",14).attr("font-weight",700).attr("fill",T.ink).text(fmt(tot));
+        g.append("text").attr("x",(MW-GAP)/2).attr("y",37).attr("text-anchor","middle").attr("font-size",10.5).attr("fill",T.muted).text("no total");
+        return;
+      }
+      const key = pairKey(a.id,b.id), n = D.pair[key], p = tot? n/tot : 0, fill = cor2(p);
+      const ativo = key===sel;
+      g.attr("class","cell").attr("tabindex",0).attr("role","button")
+        .attr("aria-pressed",ativo).attr("aria-label",`${a.nome} e ${b.nome}: ${n} artigos, ${tot?pct(p):"–"} dos artigos de ${a.nome}. Mostrar os mais citados.`);
+      g.append("rect").attr("class","base").attr("width",MW-GAP).attr("height",MH-GAP).attr("rx",4).attr("fill",fill)
+        .attr("stroke",ativo?T.sel:"none").attr("stroke-width",ativo?3:0);
+      const tc = textoSobre(fill,T);
+      g.append("text").attr("x",(MW-GAP)/2).attr("y",21).attr("text-anchor","middle").attr("font-size",14).attr("font-weight",700).attr("fill",tc).text(fmt(n));
+      g.append("text").attr("x",(MW-GAP)/2).attr("y",37).attr("text-anchor","middle").attr("font-size",11).attr("fill",tc).text(tot?pct(p):"–");
+      g.on("pointermove",(ev)=>mostrarTip(ev,`${a.nome} e ${b.nome}`,`${fmt(n)} artigos${tot?`, ${pct(p)} dos ${fmt(tot)} de «${a.nome}»`:""}`)).on("pointerleave",esconderTip)
+       .on("click",()=>escolher(key)).on("keydown",(ev)=>{ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); escolher(key);} });
+    });
+  });
+  // chave à direita
+  const KX = MX + CONCEITOS.length*MW + 24;
+  txt(svg,KX,MY+4,"Em cada célula",{size:12,w:700});
+  txt(svg,KX,MY+22,"número: artigos",{size:11.5,fill:T.muted});
+  txt(svg,KX,MY+38,"em baixo: % da linha",{size:11.5,fill:T.muted});
+  txt(svg,KX,MY+58,"Cinzento: total do",{size:11.5,fill:T.muted});
+  txt(svg,KX,MY+74,"conceito no corpus",{size:11.5,fill:T.muted});
+  const id2="ramp2"; const lg2 = defs.append("linearGradient").attr("id",id2);
+  lg2.append("stop").attr("offset","0%").attr("stop-color",T.c0); lg2.append("stop").attr("offset","100%").attr("stop-color",T.c1);
+  svg.append("rect").attr("x",KX).attr("y",MY+96).attr("width",110).attr("height",10).attr("rx",3).attr("fill",`url(#${id2})`).attr("stroke",T.line);
+  txt(svg,KX,MY+122,"0%",{size:11,fill:T.muted}); txt(svg,KX+110,MY+122,pct(maxP,0),{size:11,fill:T.muted,anchor:"end"});
+
+  const fy = MY + CONCEITOS.length*MH + 28;
+  const data = new Date(D.obtidoEm).toLocaleDateString("pt-PT",{day:"numeric",month:"long",year:"numeric"});
+  txt(svg,20,fy,"Contagens por palavra-chave no título e no resumo. Mencionar não é o mesmo que estudar.",{size:11.5,fill:T.muted});
+  txt(svg,20,fy+16,`Dados: OpenAlex (CC0), obtidos a ${data}. Corpus: pessoas cegas ou com baixa visão e navegação ou mobilidade.`,{size:11.5,fill:T.muted});
+}
+
+/* ---------------- lista artigo a artigo ---------------- */
+async function escolher(key){
+  sel = key; desenhar(); await mostrarLista();
+}
+async function mostrarLista(){
+  const [a,b] = sel.split("|").map(id=>CONCEITOS.find(c=>c.id===id));
+  const tit = document.getElementById("lista-tit"), ol = document.getElementById("lista");
+  ol.textContent = ""; const n = D.pair[sel];
+  tit.textContent = n===0 ? `Nenhum artigo do corpus menciona ao mesmo tempo ${a.nome} e ${b.nome}.`
+                          : `Mais citados com ${a.nome} e ${b.nome} juntos (${fmt(n)} no corpus):`;
+  if(!n) return;
+  let L;
+  try{ L = await carregarTop(sel); }catch(e){ tit.textContent += " Não consegui obter a lista agora."; return; }
+  L.forEach(r=>{
+    const li = document.createElement("li"), link = r.doi || r.id;
+    const el = (/^https:\/\//.test(link||"")) ? document.createElement("a") : document.createElement("span");
+    if(el.tagName==="A"){ el.href = link; el.target = "_blank"; el.rel = "noopener"; }
+    el.textContent = r.titulo || "(sem título)";
+    const m = document.createElement("span"); m.className = "meta";
+    m.textContent = `${r.ano}${r.onde?" · "+r.onde:""} · ${fmt(r.citacoes||0)} citações`;
+    li.append(el, m); ol.append(li);
+  });
+}
+
+/* ---------------- texto, pedidos, tabela ---------------- */
+function textoFatos(){
+  const tot = y => D.corpus[y], tc = d3.sum(YEARS,tot), v = id => d3.sum(YEARS,y=>D.c[id][y]);
+  const primeiro = YEARS.find(y=>tot(y)>0), ult = Y1, f = tot(ult)/(tot(primeiro)||1);
+  const L = [];
+  L.push(`Corpus (cegos ou baixa visão + navegação ou mobilidade), ${Y0}–${Y1}: ${fmt(tc)} artigos.`);
+  L.push(`Por ano: ${fmt(tot(primeiro))} em ${primeiro} e ${fmt(tot(ult))} em ${ult} (cerca de ${f.toLocaleString("pt-PT",{maximumFractionDigits:1})} vezes).`);
+  CONCEITOS.forEach(c=>L.push(`${c.nome}: ${fmt(v(c.id))} artigos (${tc?pct(v(c.id)/tc):"–"} do corpus); em ${ult}: ${fmt(D.c[c.id][ult])} de ${fmt(tot(ult))} (${tot(ult)?pct(D.c[c.id][ult]/tot(ult)):"–"}).`));
+  const pares = Object.entries(D.pair).map(([k,n])=>{ const [a,b]=k.split("|").map(id=>CONCEITOS.find(c=>c.id===id)); return {a,b,n,k}; });
+  pares.sort((x,y)=>y.n-x.n);
+  L.push("");
+  L.push("Sobreposições (artigos que mencionam os dois):");
+  pares.forEach(p=>L.push(`- ${p.a.nome} e ${p.b.nome}: ${fmt(p.n)}`));
+  const inc=v("inc"), fb=v("fb"), vis=v("vis"), pif = D.pair[pairKey("inc","fb")], piv = D.pair[pairKey("inc","vis")];
+  L.push("");
+  L.push(`Dos ${fmt(inc)} artigos que mencionam incerteza: ${fmt(pif)} (${inc?pct(pif/inc):"–"}) mencionam feedback não visual e ${fmt(piv)} (${inc?pct(piv/inc):"–"}) mencionam visualização.`);
+  L.push(`Dos ${fmt(vis)} artigos que mencionam visualização: ${fmt(piv)} (${vis?pct(piv/vis):"–"}) mencionam incerteza.`);
+  L.push("");
+  L.push(`Frase 1 (rascunho): Entre ${primeiro} e ${ult}, a literatura de mobilidade assistiva para pessoas cegas ou com baixa visão passou de ${fmt(tot(primeiro))} para ${fmt(tot(ult))} artigos por ano, mas só ${tc?pct(vis/tc):"–"} menciona visualização ou dashboards no título ou no resumo, contra ${tc?pct(fb/tc):"–"} que menciona feedback áudio ou háptico.`);
+  L.push("");
+  L.push(`Dados obtidos do OpenAlex a ${new Date(D.obtidoEm).toLocaleDateString("pt-PT",{day:"numeric",month:"long",year:"numeric"})}.`);
+  return L.join("\n");
+}
+function listaPedidos(){
+  const P = [{t:"Artigos por ano (corpus)", u:urlLegivel(expr(null),"&group_by=publication_year")}];
+  CONCEITOS.forEach(c=>P.push({t:`Artigos por ano com ${c.nome}`, u:urlLegivel(expr(c),"&group_by=publication_year")}));
+  for(let i=0;i<CONCEITOS.length;i++) for(let j=i+1;j<CONCEITOS.length;j++)
+    P.push({t:`Sobreposição: ${CONCEITOS[i].nome} e ${CONCEITOS[j].nome} (o total está em meta.count)`, u:urlLegivel(`${BASE} AND ${CONCEITOS[i].q} AND ${CONCEITOS[j].q}`,"&per_page=1")});
+  return P;
+}
+function mostrarPedidos(){
+  const box = document.getElementById("pedidos"); box.textContent = "";
+  listaPedidos().forEach(p=>{ const d=document.createElement("div"); d.className="req";
+    const b=document.createElement("b"); b.textContent=p.t; const c=document.createElement("code"); c.textContent=p.u; d.append(b,c); box.append(d); });
+}
+function mostrarTabela(){
+  const t = document.getElementById("tabela"); t.textContent = "";
+  const thead = t.createTHead().insertRow();
+  ["ano","corpus",...CONCEITOS.map(c=>c.nome)].forEach(h=>{ const th=document.createElement("th"); th.scope="col"; th.textContent=h; thead.append(th); });
+  const tb = t.createTBody();
+  YEARS.forEach(y=>{ const r=tb.insertRow(); [y,fmt(D.corpus[y]),...CONCEITOS.map(c=>fmt(D.c[c.id][y]))].forEach((v,i)=>{ const td=r.insertCell(); td.textContent=v; }); });
+}
+function mostrarDefs(){
+  const el = document.getElementById("defs"); el.textContent = "";
+  const add = (t,v)=>{ const p=document.createElement("p"); const b=document.createElement("b"); b.textContent=t+" "; const c=document.createElement("code"); c.textContent=v; p.append(b,c); el.append(p); };
+  add("Corpus:", BASE);
+  CONCEITOS.forEach(c=>add(c.nome+":", c.q));
+  const p = document.createElement("p");
+  p.textContent = "Limitações: as pesquisas usam palavras em inglês no título e no resumo, com a stemização do OpenAlex; um artigo pode tratar um conceito sem usar estas palavras, e algumas palavras têm outros sentidos (por exemplo, «navigation» fora da mobilidade). 2026 fica de fora por estar incompleto. Os números mudam à medida que o OpenAlex indexa mais artigos.";
+  el.append(p);
+}
+
+/* ---------------- ações ---------------- */
+function descarregar(nome, blob){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=nome; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+async function copiar(texto, btn){
+  const antigo = btn.textContent;
+  try{ await navigator.clipboard.writeText(texto); btn.textContent="Copiado"; }
+  catch(e){ btn.textContent="Seleciona e copia à mão"; }
+  setTimeout(()=>btn.textContent=antigo,1800);
+}
+document.getElementById("b-fatos").onclick = e => copiar(document.getElementById("fatos").value, e.currentTarget);
+document.getElementById("b-ped").onclick = e => copiar(listaPedidos().map(p=>`${p.t}\n${p.u}`).join("\n\n"), e.currentTarget);
+document.getElementById("b-json").onclick = () => D && descarregar("dados_af2.json", new Blob([JSON.stringify(D,null,2)],{type:"application/json"}));
+document.getElementById("b-png").onclick = async () => {
+  if(!D) return;
+  const svg = document.getElementById("fig").cloneNode(true);
+  svg.setAttribute("xmlns","http://www.w3.org/2000/svg"); svg.setAttribute("width",W*2); svg.setAttribute("height",H*2);
+  svg.querySelectorAll("title").forEach(t=>t.remove());
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  try{ await img.decode(); }catch(e){ alert("Não consegui gerar o PNG. Faz uma captura de ecrã da figura."); return; }
+  const cv = document.createElement("canvas"); cv.width=W*2; cv.height=H*2; cv.getContext("2d").drawImage(img,0,0);
+  cv.toBlob(b=>descarregar("figura_af2.png", b), "image/png");
+};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(D) desenhar(); });
+
+/* ---------------- arranque ---------------- */
+(async function(){
+  mostrarDefs();
+  try{
+    D = await carregar();
+  }catch(e){
+    // plano B: um ficheiro dados_af2.json guardado ao lado desta página
+    try{ const r = await fetch("dados_af2.json"); if(!r.ok) throw 0; D = await r.json(); D.top = D.top||{}; setStatus("Não consegui chegar ao OpenAlex; mostro os dados guardados em dados_af2.json."); }
+    catch(_){ setStatus("Não consegui obter os dados do OpenAlex ("+e.message+"). Confirma a ligação à internet e volta a abrir a página. Se o problema continuar, abre-a com ?key=A_TUA_CHAVE.", true); return; }
+  }
+  if(!statusEl.textContent.startsWith("Não consegui")) setStatus("Dados do OpenAlex obtidos a "+new Date(D.obtidoEm).toLocaleString("pt-PT")+".");
+  desenhar(); mostrarPedidos(); mostrarTabela();
+  document.getElementById("fatos").value = textoFatos();
+  await mostrarLista();
+})();
+</script>
+</body>
+</html>
