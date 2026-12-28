@@ -1,0 +1,142 @@
+{
+  "obtidoEm": "2026-12-28T14:00:12.716Z",
+  "corpus": {
+    "2011": 550,
+    "2012": 611,
+    "2013": 694,
+    "2014": 743,
+    "2015": 753,
+    "2016": 819,
+    "2017": 915,
+    "2018": 1006,
+    "2019": 1155,
+    "2020": 1153,
+    "2021": 1138,
+    "2022": 1110,
+    "2023": 1336,
+    "2024": 1702,
+    "2025": 2356
+  },
+  "c": {
+    "edge": {
+      "2011": 1,
+      "2012": 4,
+      "2013": 8,
+      "2014": 9,
+      "2015": 3,
+      "2016": 4,
+      "2017": 4,
+      "2018": 9,
+      "2019": 12,
+      "2020": 13,
+      "2021": 6,
+      "2022": 14,
+      "2023": 17,
+      "2024": 25,
+      "2025": 80
+    },
+    "fb": {
+      "2011": 18,
+      "2012": 27,
+      "2013": 30,
+      "2014": 43,
+      "2015": 41,
+      "2016": 44,
+      "2017": 36,
+      "2018": 36,
+      "2019": 47,
+      "2020": 55,
+      "2021": 47,
+      "2022": 55,
+      "2023": 81,
+      "2024": 160,
+      "2025": 314
+    },
+    "vis": {
+      "2011": 16,
+      "2012": 10,
+      "2013": 13,
+      "2014": 7,
+      "2015": 8,
+      "2016": 10,
+      "2017": 10,
+      "2018": 18,
+      "2019": 17,
+      "2020": 37,
+      "2021": 19,
+      "2022": 26,
+      "2023": 31,
+      "2024": 32,
+      "2025": 55
+    },
+    "inc": {
+      "2011": 3,
+      "2012": 3,
+      "2013": 2,
+      "2014": 6,
+      "2015": 2,
+      "2016": 6,
+      "2017": 10,
+      "2018": 9,
+      "2019": 8,
+      "2020": 19,
+      "2021": 8,
+      "2022": 10,
+      "2023": 13,
+      "2024": 19,
+      "2025": 23
+    }
+  },
+  "pair": {
+    "vis|edge": 6,
+    "vis|inc": 3,
+    "vis|fb": 29,
+    "inc|fb": 5,
+    "inc|edge": 1,
+    "edge|fb": 50
+  },
+  "top": {
+    "inc|fb": [
+      {
+        "id": "https://openalex.org/W4409223119",
+        "doi": "https://doi.org/10.1109/access.2025.3558370",
+        "titulo": "Enhancing Object Detection in Assistive Technology for the Visually Impaired: A DETR-Based Approach",
+        "ano": 2025,
+        "citacoes": 41,
+        "onde": "IEEE Access"
+      },
+      {
+        "id": "https://openalex.org/W2942627724",
+        "doi": "https://doi.org/10.18494/sam.2019.2232",
+        "titulo": "Fuzzy-logic-based Walking Context Analysis for Visually Impaired Navigation",
+        "ano": 2019,
+        "citacoes": 9,
+        "onde": "Sensors and Materials"
+      },
+      {
+        "id": "https://openalex.org/W3100184707",
+        "doi": "https://doi.org/10.1109/ius46767.2020.9251728",
+        "titulo": "Protection layer for air-coupled waveguide ultrasonic phased arrays",
+        "ano": 2020,
+        "citacoes": 4,
+        "onde": "IEEE International Ultrasonics Symposium"
+      },
+      {
+        "id": "https://openalex.org/W4414693705",
+        "doi": "https://doi.org/10.7302/25712",
+        "titulo": "First-Principles Models and Safety-Driven Planning for Soft and Rigid Robots",
+        "ano": 2025,
+        "citacoes": 0,
+        "onde": "Deep Blue (University of Michigan)"
+      },
+      {
+        "id": "https://openalex.org/W2906515608",
+        "doi": "https://doi.org/10.25560/58935",
+        "titulo": "Information acquisition in physical human-machine interaction",
+        "ano": 2017,
+        "citacoes": 0,
+        "onde": "Spiral (Imperial College London)"
+      }
+    ]
+  }
+}
